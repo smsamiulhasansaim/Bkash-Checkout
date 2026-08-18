@@ -1,0 +1,65 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AgreementStatus {
+  INITIATED
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+enum PaymentStatus {
+  INITIATED
+  COMPLETED
+  FAILED
+}
+
+model BkashAgreement {
+  id                 String           @id @default(cuid())
+  payerReference     String
+  paymentID          String           @unique
+  agreementID        String?          @unique
+  merchantInvoiceNumber String?
+  amount             String?
+  status             AgreementStatus  @default(INITIATED)
+  bkashURL           String?
+  callbackURL        String
+  rawCreateResponse  Json?
+  rawExecuteResponse Json?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  payments BkashPayment[]
+
+  @@index([payerReference])
+  @@map("bkash_agreements")
+}
+
+model BkashPayment {
+  id                 String         @id @default(cuid())
+  agreement          BkashAgreement @relation(fields: [agreementRowId], references: [id])
+  agreementRowId     String
+  agreementID        String
+  paymentID          String         @unique
+  merchantInvoiceNumber String
+  amount             String
+  trxID              String?
+  status             PaymentStatus  @default(INITIATED)
+  bkashURL           String?
+  callbackURL        String
+  rawCreateResponse  Json?
+  rawExecuteResponse Json?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  @@index([agreementID])
+  @@index([merchantInvoiceNumber])
+  @@map("bkash_payments")
+}
